@@ -180,12 +180,16 @@ function defaultPlaceholderSize(): [number, number] {
   return size
 }
 
+let nativeEventEmitted = false
+
 function onImgLoad(event: Event) {
+  nativeEventEmitted = true
   placeholderLoaded.value = true
   emit('load', event)
 }
 
 function onImgError(event: Event) {
+  nativeEventEmitted = true
   emit('error', event)
 }
 
@@ -244,7 +248,7 @@ onMounted(() => {
       placeholderLoaded.value = true
     }
 
-    if (initialLoad) {
+    if (initialLoad && !nativeEventEmitted) {
       if (failed) {
         emit('error', new Event('error'))
       }

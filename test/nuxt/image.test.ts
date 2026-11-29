@@ -4,7 +4,7 @@ import type { ComponentMountingOptions, VueWrapper } from '@vue/test-utils'
 import { imageOptions } from '#build/image-options.mjs'
 import { NuxtImg } from '#components'
 import { createImage } from '@nuxt/image/runtime'
-import { createError, h, nextTick, useNuxtApp, useRuntimeConfig, useImage } from '#imports'
+import { createError, defineComponent, h, nextTick, onMounted, ref, useNuxtApp, useRuntimeConfig, useImage } from '#imports'
 import type { CreateImageOptions } from '@nuxt/image'
 import defu from 'defu'
 
@@ -350,6 +350,46 @@ describe('Renders placeholder image', () => {
       expect(wrapper.classes()).toContain('placeholder')
       expect(wrapper.emitted().load).toBeUndefined()
       expect(wrapper.emitted().error).toHaveLength(1)
+    }
+    finally {
+      vi.restoreAllMocks()
+      nuxtApp.isHydrating = wasHydrating
+    }
+  })
+
+  it('emits load once when the image loads before the mount check', async () => {
+    const nuxtApp = useNuxtApp()
+    const wasHydrating = nuxtApp.isHydrating
+    nuxtApp.isHydrating = true
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(200)
+
+    const Trigger = defineComponent({
+      setup() {
+        const el = ref<Element>()
+
+        onMounted(() => {
+          const sibling = el.value?.nextSibling
+
+          if (sibling instanceof HTMLImageElement) {
+            sibling.dispatchEvent(new Event('load'))
+          }
+        })
+
+        return () => h('span', { ref: el })
+      },
+    })
+
+    try {
+      const wrapper = mount(defineComponent({
+        setup: () => () => h('div', [
+          h(Trigger),
+          h(NuxtImg as any, { width: 200, height: 200, src, placeholder: true }),
+        ]),
+      }))
+      await nextTick()
+
+      expect(wrapper.findComponent(NuxtImg).emitted().load).toHaveLength(1)
     }
     finally {
       vi.restoreAllMocks()
