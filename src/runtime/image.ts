@@ -3,7 +3,7 @@ import { hasProtocol, parseURL, joinURL, withLeadingSlash } from 'ufo'
 import { imageMeta } from './utils/meta'
 import { checkDensities, parseDensities, parseSize, parseSizes } from './utils'
 import { prerenderStaticImages } from './utils/prerender'
-import type { ImageOptions, ImageSizesOptions, CreateImageOptions, ResolvedImage, ImageCTX, $Img, ImageSizes, ImageSizesVariant, ConfiguredImageProviders } from '@nuxt/image'
+import type { ImageOptions, ImageSizesOptions, CreateImageOptions, ResolvedImage, ImageCTX, $Img, ImageSizes, ImageModifiers, ResolvedImageModifiers, ImageSizesVariant, ConfiguredImageProviders } from '@nuxt/image'
 
 export function createImage(globalOptions: CreateImageOptions) {
   const ctx: ImageCTX = {
@@ -91,13 +91,15 @@ function resolveImage(ctx: ImageCTX, input: string, options: ImageOptions): Reso
   }
 
   const _options = defu(options, preset, defaults as Partial<ImageOptions>)
+  const modifiers: Partial<ResolvedImageModifiers> = {
+    ..._options.modifiers,
+    quality: (_options.modifiers?.quality ?? ctx.options.quality) as ImageModifiers['quality'] | undefined,
+    width: _options.modifiers?.width ? parseSize(_options.modifiers.width) : undefined,
+    height: _options.modifiers?.height ? parseSize(_options.modifiers.height) : undefined,
+  }
   const resolvedOptions = {
     ..._options,
-    modifiers: {
-      ..._options.modifiers,
-      width: _options.modifiers?.width ? parseSize(_options.modifiers.width) : undefined,
-      height: _options.modifiers?.height ? parseSize(_options.modifiers.height) : undefined,
-    },
+    modifiers,
   }
 
   const image = provider.getImage(input, resolvedOptions, ctx)
