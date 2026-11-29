@@ -318,6 +318,7 @@ describe('Renders placeholder image', () => {
 
   it('drops the placeholder for an image that finished loading before hydration', async () => {
     vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(200)
 
     try {
       const wrapper = mount(NuxtImg, {
@@ -330,6 +331,29 @@ describe('Renders placeholder image', () => {
     }
     finally {
       vi.restoreAllMocks()
+    }
+  })
+
+  it('keeps the placeholder and emits an error when the image failed before hydration', async () => {
+    const nuxtApp = useNuxtApp()
+    const wasHydrating = nuxtApp.isHydrating
+    nuxtApp.isHydrating = true
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+
+    try {
+      const wrapper = mount(NuxtImg, {
+        props: { width: 200, height: 200, src, placeholder: true, placeholderClass: 'placeholder' },
+      })
+      await nextTick()
+
+      expect(wrapper.attributes('style')).toContain('background-image')
+      expect(wrapper.classes()).toContain('placeholder')
+      expect(wrapper.emitted().load).toBeUndefined()
+      expect(wrapper.emitted().error).toHaveLength(1)
+    }
+    finally {
+      vi.restoreAllMocks()
+      nuxtApp.isHydrating = wasHydrating
     }
   })
 

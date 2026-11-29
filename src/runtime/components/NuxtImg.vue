@@ -75,23 +75,9 @@ const placeholder = computed(() => {
     return placeholder
   }
 
-  let width: number
-  let height: number
-  let quality = 50
-  let blur = 3
-
-  if (Array.isArray(placeholder)) {
-    width = placeholder[0] ?? 10
-    height = placeholder[1] ?? width
-    quality = placeholder[2] ?? quality
-    blur = placeholder[3] ?? blur
-  }
-  else if (typeof placeholder === 'number') {
-    width = height = placeholder
-  }
-  else {
-    [width, height] = defaultPlaceholderSize()
-  }
+  const [width = 10, height = width, quality = 50, blur = 3] = Array.isArray(placeholder)
+    ? placeholder
+    : typeof placeholder === 'number' ? [placeholder] : defaultPlaceholderSize()
 
   return $img(props.src!, {
     ...imageModifiers.value,
@@ -252,15 +238,17 @@ onMounted(() => {
   }
 
   if (imgEl.value.complete) {
-    if (imgEl.value.getAttribute('data-error')) {
-      if (initialLoad) {
+    const failed = !!imgEl.value.getAttribute('data-error') || imgEl.value.naturalWidth === 0
+
+    if (!failed) {
+      placeholderLoaded.value = true
+    }
+
+    if (initialLoad) {
+      if (failed) {
         emit('error', new Event('error'))
       }
-    }
-    else {
-      placeholderLoaded.value = true
-
-      if (initialLoad) {
+      else {
         emit('load', new Event('load'))
       }
     }
