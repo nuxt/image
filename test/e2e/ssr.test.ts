@@ -138,6 +138,23 @@ describe('browser (ssr: true)', () => {
     await page.close()
   })
 
+  it('reports an image that failed before hydration under a strict CSP', async () => {
+    const page = await createPage()
+    const logs: string[] = []
+
+    page.on('console', (msg) => {
+      logs.push(msg.text())
+    })
+
+    await page.goto(url('/csp-placeholder'), { waitUntil: 'networkidle' })
+
+    expect(logs.filter(log => log === 'CSP image error')).toHaveLength(1)
+    expect(logs.filter(log => log === 'CSP image loaded')).toHaveLength(0)
+    expect(await page.locator('img').first().getAttribute('style') || '').toContain('background-image')
+
+    await page.close()
+  })
+
   it('works with runtime ipx', async () => {
     const res = await fetch(url('/_ipx/s_300x300/images/colors.jpg'))
     expect(res.headers.get('content-type')).toBe('image/jpeg')
