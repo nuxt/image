@@ -83,6 +83,8 @@ export default defineNuxtConfig({
 })
 ```
 
+If the deployment sets an explicit quality allow-list in the generated Vercel image config, include `75` in that list. Vercel rejects requests for a quality outside the list.
+
 ## Options
 
 ### `formats`
