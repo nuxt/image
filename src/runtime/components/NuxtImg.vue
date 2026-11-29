@@ -2,9 +2,12 @@
   <img
     v-if="!custom"
     ref="imgEl"
-    :class="placeholder ? placeholderClass : undefined"
+    :class="showPlaceholder ? placeholderClass : undefined"
     v-bind="imgAttrs"
-    :src="src"
+    :src="mainSrc"
+    :style="placeholderStyle"
+    @load="onImgLoad"
+    @error="onImgError"
   >
   <slot
     v-else
@@ -23,6 +26,7 @@ import type { ImgHTMLAttributes } from 'vue'
 import { useImage } from '../composables'
 import { prerenderStaticImages } from '../utils/prerender'
 import { markFeatureUsage } from '../utils/performance'
+import { parseSize } from '../utils'
 import { useImageProps } from '../utils/props'
 import type { BaseImageProps } from '../utils/props'
 import type { ProviderDefaults, ConfiguredImageProviders } from '@nuxt/image'
@@ -57,22 +61,11 @@ const sizes = computed(() => $img.getSizes(props.src!, {
 const placeholderLoaded = ref(false)
 
 const attrs = useAttrs() as ImgHTMLAttributes
-const imgAttrs = computed(() => ({
-  ...normalizedAttrs.value,
-  'data-nuxt-img': '',
-  ...(!props.placeholder || placeholderLoaded.value)
-    ? { sizes: sizes.value.sizes, srcset: sizes.value.srcset }
-    : {},
-  ...import.meta.server ? { onerror: 'this.setAttribute(\'data-error\', 1)' } : {},
-  ...attrs,
-}))
 
+// The placeholder is painted as a background on the real `<img>` so the image
+// stays in the server HTML and the preload scanner can find it.
 const placeholder = computed(() => {
-  if (placeholderLoaded.value) {
-    return false
-  }
-
-  const placeholder = props.placeholder === '' ? [10, 10] : props.placeholder
+  const placeholder = props.placeholder === '' ? true : props.placeholder
 
   if (!placeholder) {
     return false
@@ -82,9 +75,23 @@ const placeholder = computed(() => {
     return placeholder
   }
 
-  const [width = 10, height = width, quality = 50, blur = 3] = Array.isArray(placeholder)
-    ? placeholder
-    : typeof placeholder === 'number' ? [placeholder] : []
+  let width: number
+  let height: number
+  let quality = 50
+  let blur = 3
+
+  if (Array.isArray(placeholder)) {
+    width = placeholder[0] ?? 10
+    height = placeholder[1] ?? width
+    quality = placeholder[2] ?? quality
+    blur = placeholder[3] ?? blur
+  }
+  else if (typeof placeholder === 'number') {
+    width = height = placeholder
+  }
+  else {
+    [width, height] = defaultPlaceholderSize()
+  }
 
   return $img(props.src!, {
     ...imageModifiers.value,
@@ -95,13 +102,38 @@ const placeholder = computed(() => {
   }, providerOptions.value)
 })
 
+const showPlaceholder = computed(() => !!placeholder.value && !placeholderLoaded.value)
+
+const placeholderStyle = computed(() => {
+  if (!showPlaceholder.value || typeof placeholder.value !== 'string') {
+    return
+  }
+
+  return {
+    backgroundImage: `url("${placeholder.value.replace(/["\\]/g, '\\$&')}")`,
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
+  }
+})
+
 const mainSrc = computed(() =>
   props.sizes
     ? sizes.value.src
     : $img(props.src!, imageModifiers.value, providerOptions.value),
 )
 
-const src = computed(() => placeholder.value || mainSrc.value)
+const src = computed(() => props.custom && showPlaceholder.value && typeof placeholder.value === 'string' ? placeholder.value : mainSrc.value)
+
+const imgAttrs = computed(() => ({
+  ...normalizedAttrs.value,
+  'data-nuxt-img': '',
+  ...(props.custom && showPlaceholder.value)
+    ? {}
+    : { sizes: sizes.value.sizes, srcset: sizes.value.srcset },
+  ...import.meta.server ? { onerror: 'this.setAttribute(\'data-error\', 1)' } : {},
+  ...attrs,
+}))
 
 if (import.meta.server && props.preload) {
   const hasMultipleDensities = sizes.value.srcset.includes('x, ')
@@ -113,7 +145,7 @@ if (import.meta.server && props.preload) {
       as: 'image',
       nonce: props.nonce,
       crossorigin: normalizedAttrs.value.crossorigin,
-      href: isResponsive ? sizes.value.src : src.value,
+      href: isResponsive ? sizes.value.src : mainSrc.value,
       ...(sizes.value.sizes && { imagesizes: sizes.value.sizes }),
       ...(isResponsive && { imagesrcset: sizes.value.srcset }),
       ...(typeof props.preload !== 'boolean' && props.preload.fetchPriority
@@ -125,7 +157,10 @@ if (import.meta.server && props.preload) {
 
 // Prerender static images
 if (import.meta.server && import.meta.prerender) {
-  prerenderStaticImages(src.value, sizes.value.srcset, useRequestEvent())
+  prerenderStaticImages(mainSrc.value, sizes.value.srcset, useRequestEvent())
+  if (typeof placeholder.value === 'string') {
+    prerenderStaticImages(placeholder.value, '', useRequestEvent())
+  }
 }
 
 const initialLoad = useNuxtApp().isHydrating
@@ -133,8 +168,47 @@ const imgEl = useTemplateRef('imgEl')
 
 defineExpose({ imgEl })
 
+function defaultPlaceholderSize(): [number, number] {
+  const width = parseSize(props.width)
+  const height = parseSize(props.height)
+
+  if (!width || !height) {
+    return [10, 10]
+  }
+
+  // The placeholder keeps the aspect ratio of the image so that it does not
+  // shift the layout when the real image takes over.
+  let size: [number, number] = [10, Math.max(1, Math.round(10 * height / width))]
+  let bestError = Math.abs(size[0] / size[1] - width / height)
+
+  for (let candidateWidth = 8; candidateWidth <= 20 && bestError > 0; candidateWidth++) {
+    const candidateHeight = Math.max(1, Math.round(candidateWidth * height / width))
+    const error = Math.abs(candidateWidth / candidateHeight - width / height)
+
+    if (error < bestError) {
+      size = [candidateWidth, candidateHeight]
+      bestError = error
+    }
+  }
+
+  return size
+}
+
+function onImgLoad(event: Event) {
+  placeholderLoaded.value = true
+  emit('load', event)
+}
+
+function onImgError(event: Event) {
+  emit('error', event)
+}
+
 onMounted(() => {
-  if (placeholder.value || props.custom) {
+  if (props.placeholder || props.custom) {
+    markFeatureUsage('nuxt-image')
+  }
+
+  if (props.custom) {
     const img = new Image()
 
     if (mainSrc.value) {
@@ -170,8 +244,6 @@ onMounted(() => {
       }
     }
 
-    markFeatureUsage('nuxt-image')
-
     return
   }
 
@@ -179,21 +251,19 @@ onMounted(() => {
     return
   }
 
-  if (imgEl.value.complete && initialLoad) {
+  if (imgEl.value.complete) {
     if (imgEl.value.getAttribute('data-error')) {
-      emit('error', new Event('error'))
+      if (initialLoad) {
+        emit('error', new Event('error'))
+      }
     }
     else {
-      emit('load', new Event('load'))
+      placeholderLoaded.value = true
+
+      if (initialLoad) {
+        emit('load', new Event('load'))
+      }
     }
-  }
-
-  imgEl.value.onload = (event) => {
-    emit('load', event)
-  }
-
-  imgEl.value.onerror = (event) => {
-    emit('error', event)
   }
 })
 </script>

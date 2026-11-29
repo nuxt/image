@@ -79,6 +79,49 @@ describe('browser (ssr: true)', () => {
     await page.close()
   })
 
+  it('renders the placeholder as a background on the real image', async () => {
+    const html = await $fetch<string>('/placeholder')
+
+    const images = html.match(/<img\b[^>]*>/g) || []
+    expect(images).toHaveLength(4)
+
+    expect(images[0]).toContain('srcset="/_ipx/s_1200x800/images/colors.jpg 1x, /_ipx/s_2400x1600/images/colors.jpg 2x"')
+    expect(images[0]).toContain('src="/_ipx/s_1200x800/images/colors.jpg"')
+    expect(images[0]).toContain('background-image:url(&quot;/_ipx/q_50&amp;blur_3&amp;s_9x6/images/colors.jpg&quot;)')
+
+    expect(images[3]).toContain('loading="lazy"')
+    expect(images[3]).toContain('src="/_ipx/s_1200x800/images/damavand.jpg"')
+
+    expect(html).toContain('<link rel="preload" as="image" href="/_ipx/s_1200x800/images/everest.jpg">')
+  })
+
+  it('requests the full image once and respects loading="lazy"', async () => {
+    const page = await createPage(undefined, { deviceScaleFactor: 2 })
+    const requests: string[] = []
+
+    page.on('request', (request) => {
+      requests.push(request.url())
+    })
+
+    await page.goto(url('/placeholder'), { waitUntil: 'networkidle' })
+
+    const imageRequests = requests
+      .map(request => request.replace(url('/'), '/'))
+      .filter(request => request.includes('/images/') && !request.includes('blur_3'))
+
+    expect(imageRequests.filter(request => request.includes('/images/nuxt.png'))).toEqual(['/_ipx/s_1200x800/images/nuxt.png'])
+    expect(imageRequests.filter(request => request.includes('/images/damavand.jpg'))).toEqual([])
+
+    await page.waitForFunction(() => document.querySelector<HTMLImageElement>('img[alt="Nuxt"]')?.complete)
+
+    const loadedStyle = await page.locator('img[alt="Nuxt"]').getAttribute('style')
+
+    expect(loadedStyle || '').not.toContain('background-image')
+    expect(await page.locator('img[alt="Damavand"]').getAttribute('style')).toContain('background-image')
+
+    await page.close()
+  })
+
   it('should emit load and error events', async () => {
     const page = await createPage()
     const logs: string[] = []
