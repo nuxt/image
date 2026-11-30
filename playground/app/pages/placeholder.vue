@@ -1,0 +1,36 @@
+<template>
+  <div>
+    <nuxt-img
+      src="/images/colors.jpg"
+      width="1200"
+      height="800"
+      placeholder
+      alt="Colors"
+    />
+    <nuxt-img
+      src="/images/everest.jpg"
+      width="1200"
+      height="800"
+      densities="x1"
+      placeholder
+      preload
+      alt="Everest"
+    />
+    <nuxt-img
+      src="/images/nuxt.png"
+      width="600"
+      height="400"
+      placeholder
+      alt="Nuxt"
+    />
+    <div style="height: 4000px" />
+    <nuxt-img
+      src="/images/damavand.jpg"
+      width="1200"
+      height="800"
+      placeholder
+      loading="lazy"
+      alt="Damavand"
+    />
+  </div>
+</template>

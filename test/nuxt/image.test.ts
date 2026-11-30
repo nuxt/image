@@ -4,7 +4,7 @@ import type { ComponentMountingOptions, VueWrapper } from '@vue/test-utils'
 import { imageOptions } from '#build/image-options.mjs'
 import { NuxtImg } from '#components'
 import { createImage } from '@nuxt/image/runtime'
-import { createError, h, nextTick, useNuxtApp, useRuntimeConfig, useImage } from '#imports'
+import { createError, defineComponent, h, nextTick, onMounted, ref, useNuxtApp, useRuntimeConfig, useImage } from '#imports'
 import type { CreateImageOptions } from '@nuxt/image'
 import defu from 'defu'
 
@@ -212,83 +212,75 @@ const getImageLoad = (cb = () => {}) => {
 }
 
 describe('Renders placeholder image', () => {
-  let wrapper: VueWrapper<any>
   const src = '/image.png'
 
-  it('props.placeholder with src', async () => {
-    const {
-      resolve: resolveImage,
-      image: placeholderImage,
-      loadEvent,
-    } = getImageLoad(() => {
-      wrapper = mount(NuxtImg, {
-        propsData: {
-          width: 200,
-          height: 200,
-          src,
-          placeholder: true,
-        },
-      })
+  it('renders the real image with the placeholder as a background', () => {
+    const wrapper = mountImage({
+      width: 200,
+      height: 200,
+      src,
+      sizes: '200,500:500,900:900',
+      placeholder: true,
     })
 
-    let domSrc = wrapper.find('img').element.getAttribute('src')
-
-    expect(domSrc).toMatchInlineSnapshot('"/_ipx/q_50&blur_3&s_10x10/image.png"')
-    expect(placeholderImage.src).toMatchInlineSnapshot('"/_ipx/s_200x200/image.png"')
-
-    resolveImage()
-    await nextTick()
-
-    domSrc = wrapper.find('img').element.getAttribute('src')
-
-    expect(domSrc).toMatchInlineSnapshot('"/_ipx/s_200x200/image.png"')
-    expect(wrapper.emitted().load![0]).toStrictEqual([loadEvent])
+    expect(wrapper.html()).toMatchInlineSnapshot(`"<img width="200" height="200" data-nuxt-img="" sizes="(max-width: 499px) 200px, (max-width: 899px) 500px, 900px" srcset="/_ipx/s_200x200/image.png 200w, /_ipx/s_400x400/image.png 400w, /_ipx/s_500x500/image.png 500w, /_ipx/s_900x900/image.png 900w, /_ipx/s_1000x1000/image.png 1000w, /_ipx/s_1800x1800/image.png 1800w" src="/_ipx/s_1800x1800/image.png" style="background-image: url(&quot;/_ipx/q_50&amp;blur_3&amp;s_10x10/image.png&quot;); background-size: cover; background-position: center center; background-repeat: no-repeat;">"`)
   })
 
-  it('props.placeholder with sizes', async () => {
-    const {
-      resolve: resolveImage,
-      image: placeholderImage,
-      loadEvent,
-    } = getImageLoad(() => {
-      wrapper = mount(NuxtImg, {
-        propsData: {
-          width: 200,
-          height: 200,
-          src,
-          sizes: '200,500:500,900:900',
-          placeholder: true,
-        },
-      })
+  it('sizes the default placeholder from the image aspect ratio', () => {
+    const wrapper = mountImage({
+      width: 1200,
+      height: 800,
+      src,
+      placeholder: true,
     })
 
-    let sizes = wrapper.find('img').element.getAttribute('sizes')
-
-    expect(sizes).toMatchInlineSnapshot('null')
-    expect(placeholderImage.sizes).toMatchInlineSnapshot(`"(max-width: 499px) 200px, (max-width: 899px) 500px, 900px"`)
-
-    resolveImage()
-    await nextTick()
-
-    sizes = wrapper.find('img').element.getAttribute('sizes')
-
-    expect(sizes).toMatchInlineSnapshot(`"(max-width: 499px) 200px, (max-width: 899px) 500px, 900px"`)
-    expect(wrapper.emitted().load![0]).toStrictEqual([loadEvent])
+    expect(wrapper.attributes('style')).toContain('s_9x6')
   })
 
-  it('placeholder class can be set', async () => {
-    const { resolve: resolveImage } = getImageLoad(() => {
-      wrapper = mount(NuxtImg, {
-        propsData: {
-          src,
-          placeholder: true,
-          placeholderClass: 'placeholder',
-        },
-        attrs: {
-          class: [{ test: true }, 'other'],
-        },
-      })
+  it('respects an explicit placeholder size', () => {
+    const wrapper = mountImage({
+      width: 1200,
+      height: 800,
+      src,
+      placeholder: [50, 25, 90, 5],
     })
+
+    expect(wrapper.attributes('style')).toContain('q_90&blur_5&s_50x25')
+  })
+
+  it('keeps the placeholder square when the image size is unknown', () => {
+    const wrapper = mountImage({
+      src,
+      placeholder: true,
+    })
+
+    expect(wrapper.attributes('style')).toContain('s_10x10')
+  })
+
+  it('keeps loading="lazy" as the only trigger for the real image', () => {
+    const imageSpy = vi.fn(() => ({}))
+    vi.stubGlobal('Image', imageSpy)
+
+    try {
+      const wrapper = mount(NuxtImg, {
+        props: { width: 200, height: 200, src, placeholder: true },
+        attrs: { loading: 'lazy' },
+      })
+
+      expect(wrapper.attributes('loading')).toBe('lazy')
+      expect(imageSpy).not.toHaveBeenCalled()
+    }
+    finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('drops the placeholder once the image has loaded', async () => {
+    const wrapper = mount(NuxtImg, {
+      props: { width: 200, height: 200, src, placeholder: true, placeholderClass: 'placeholder' },
+      attrs: { class: [{ test: true }, 'other'] },
+    })
+
     expect([...wrapper.element.classList]).toMatchInlineSnapshot(`
       [
         "placeholder",
@@ -296,36 +288,135 @@ describe('Renders placeholder image', () => {
         "other",
       ]
     `)
-    expect(wrapper.element.getAttribute('src')).toMatchInlineSnapshot('"/_ipx/q_50&blur_3&s_10x10/image.png"')
-    resolveImage()
+    expect(wrapper.attributes('style')).toContain('background-image')
+
+    await wrapper.find('img').trigger('load')
     await nextTick()
+
     expect([...wrapper.element.classList]).toMatchInlineSnapshot(`
       [
         "test",
         "other",
       ]
     `)
-    expect(wrapper.element.getAttribute('src')).toMatchInlineSnapshot(`"/_ipx/_/image.png"`)
+    expect(wrapper.attributes('style')).toBeUndefined()
+    expect(wrapper.emitted().load).toHaveLength(1)
   })
 
-  it('props.placeholder with source loaded error event triggers', async () => {
-    const {
-      reject: rejectImage,
-      errorEvent,
-    } = getImageLoad(() => {
+  it('emits an error event when the image fails to load', async () => {
+    const wrapper = mountImage({
+      width: 200,
+      height: 200,
+      src,
+      placeholder: true,
+    })
+
+    await wrapper.find('img').trigger('error')
+
+    expect(wrapper.emitted().error).toHaveLength(1)
+  })
+
+  it('drops the placeholder for an image that finished loading before hydration', async () => {
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(200)
+
+    try {
+      const wrapper = mount(NuxtImg, {
+        props: { width: 200, height: 200, src, placeholder: true, placeholderClass: 'placeholder' },
+      })
+      await nextTick()
+
+      expect(wrapper.attributes('style')).toBeUndefined()
+      expect(wrapper.classes()).not.toContain('placeholder')
+    }
+    finally {
+      vi.restoreAllMocks()
+    }
+  })
+
+  it('keeps the placeholder and emits an error when the image failed before hydration', async () => {
+    const nuxtApp = useNuxtApp()
+    const wasHydrating = nuxtApp.isHydrating
+    nuxtApp.isHydrating = true
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+
+    try {
+      const wrapper = mount(NuxtImg, {
+        props: { width: 200, height: 200, src, placeholder: true, placeholderClass: 'placeholder' },
+      })
+      await nextTick()
+
+      expect(wrapper.attributes('style')).toContain('background-image')
+      expect(wrapper.classes()).toContain('placeholder')
+      expect(wrapper.emitted().load).toBeUndefined()
+      expect(wrapper.emitted().error).toHaveLength(1)
+    }
+    finally {
+      vi.restoreAllMocks()
+      nuxtApp.isHydrating = wasHydrating
+    }
+  })
+
+  it('emits load once when the image loads before the mount check', async () => {
+    const nuxtApp = useNuxtApp()
+    const wasHydrating = nuxtApp.isHydrating
+    nuxtApp.isHydrating = true
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(200)
+
+    const Trigger = defineComponent({
+      setup() {
+        const el = ref<Element>()
+
+        onMounted(() => {
+          const sibling = el.value?.nextSibling
+
+          if (sibling instanceof HTMLImageElement) {
+            sibling.dispatchEvent(new Event('load'))
+          }
+        })
+
+        return () => h('span', { ref: el })
+      },
+    })
+
+    try {
+      const wrapper = mount(defineComponent({
+        setup: () => () => h('div', [
+          h(Trigger),
+          h(NuxtImg as any, { width: 200, height: 200, src, placeholder: true }),
+        ]),
+      }))
+      await nextTick()
+
+      expect(wrapper.findComponent(NuxtImg).emitted().load).toHaveLength(1)
+    }
+    finally {
+      vi.restoreAllMocks()
+      nuxtApp.isHydrating = wasHydrating
+    }
+  })
+
+  it('passes the placeholder as src to a custom slot until the image loads', async () => {
+    let wrapper!: VueWrapper<any>
+
+    const { resolve: resolveImage } = getImageLoad(() => {
       wrapper = mount(NuxtImg, {
-        propsData: {
-          width: 200,
-          height: 200,
-          src,
-          placeholder: true,
+        props: { width: 200, height: 200, src, custom: true, placeholder: true },
+        slots: {
+          default: ({ imgAttrs, src }) => h('img', { ...imgAttrs, src }),
         },
       })
     })
-    rejectImage()
+
+    expect(wrapper.find('img').attributes('src')).toBe('/_ipx/q_50&blur_3&s_10x10/image.png')
+    expect(wrapper.find('img').attributes('srcset')).toBeUndefined()
+
+    resolveImage()
     await nextTick()
 
-    expect(wrapper.emitted().error![0]).toStrictEqual([errorEvent])
+    expect(wrapper.find('img').attributes('src')).toBe('/_ipx/s_200x200/image.png')
+    expect(wrapper.find('img').attributes('srcset')).toBe('/_ipx/s_200x200/image.png 1x, /_ipx/s_400x400/image.png 2x')
   })
 })
 
