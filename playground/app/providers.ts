@@ -1289,7 +1289,6 @@ export const providers: Provider[] = [
       {
         src: 'colors.jpg',
         width: 750,
-        quality: 75,
       },
     ],
   },
