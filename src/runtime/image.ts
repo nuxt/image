@@ -1,7 +1,7 @@
 import { defu } from 'defu'
 import { hasProtocol, parseURL, joinURL, withLeadingSlash } from 'ufo'
 import { imageMeta } from './utils/meta'
-import { checkDensities, parseDensities, parseSize, parseSizes } from './utils'
+import { checkDensities, parseDensities, parseSize, parseSizes, SIZES_DEFAULT_KEY } from './utils'
 import { prerenderStaticImages } from './utils/prerender'
 import type { ImageOptions, ImageSizesOptions, CreateImageOptions, ResolvedImage, ImageCTX, $Img, ImageSizes, ImageSizesVariant, ConfiguredImageProviders } from '@nuxt/image'
 
@@ -132,7 +132,7 @@ function getSizes(ctx: ImageCTX, input: string, opts: ImageSizesOptions): ImageS
   const width = parseSize(merged.modifiers?.width)
   const height = parseSize(merged.modifiers?.height)
 
-  const sizes = merged.sizes ? parseSizes(merged.sizes) : {}
+  const sizes = merged.sizes ? resolveDefaultSize(ctx, parseSizes(merged.sizes)) : {}
   const _densities = merged.densities?.trim()
   const densities = _densities ? parseDensities(_densities) : ctx.options.densities
   checkDensities(densities)
@@ -207,8 +207,34 @@ function getSizes(ctx: ImageCTX, input: string, opts: ImageSizesOptions): ImageS
   }
 }
 
+// A vw size needs a screen width to turn into pixels, and a bare one has none.
+// Alone, it gets every screen. Next to breakpoints, it gets the width just below
+// the first one, so its media query stays the same.
+function resolveDefaultSize(ctx: ImageCTX, sizes: Record<string, string>): Record<string, string> {
+  const { [SIZES_DEFAULT_KEY]: defaultSize, ...breakpoints } = sizes
+  if (!defaultSize) {
+    return sizes
+  }
+  if (!defaultSize.endsWith('vw')) {
+    return { '1px': defaultSize, ...breakpoints }
+  }
+  const screens = Object.keys(ctx.options.screens || {})
+  if (!Object.keys(breakpoints).length && screens.length) {
+    return Object.fromEntries(screens.map(screen => [screen, defaultSize]))
+  }
+  const firstBreakpoint = Math.min(...Object.keys(breakpoints).map(key => getScreenWidth(ctx, key)).filter(width => width > 1))
+  if (!Number.isFinite(firstBreakpoint)) {
+    return { '1px': defaultSize, ...breakpoints }
+  }
+  return { [firstBreakpoint - 1]: defaultSize, ...breakpoints }
+}
+
+function getScreenWidth(ctx: ImageCTX, key: string) {
+  return (ctx.options.screens && ctx.options.screens[key]) || Number.parseInt(key)
+}
+
 function getSizesVariant(key: string, size: string, height: number | undefined, hwRatio: number, ctx: ImageCTX): ImageSizesVariant | undefined {
-  const screenMaxWidth = (ctx.options.screens && ctx.options.screens[key]) || Number.parseInt(key)
+  const screenMaxWidth = getScreenWidth(ctx, key)
   const isFluid = size.endsWith('vw')
   if (!isFluid && /^\d+$/.test(size)) {
     size = size + 'px'

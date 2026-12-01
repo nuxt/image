@@ -390,7 +390,37 @@ describe('Sizes and densities behavior', () => {
     // Should have sizes attribute
     expect(sizes).toBeTruthy()
   })
+
+  it('bare vw size spreads over all screens', () => {
+    const img = mountImage({ src: '/image.png', width: 300, height: 400, sizes: '100vw' })
+    const { sizes, widths } = getSizesAndWidths(img)
+
+    expect(sizes).toMatchInlineSnapshot(`"(max-width: 767px) 100vw, (max-width: 1023px) 100vw, (max-width: 1279px) 100vw, (max-width: 1535px) 100vw, 100vw"`)
+    expect(widths).toMatchInlineSnapshot(`"640w 768w 1024w 1280w 1536w 2048w 2560w 3072w"`)
+  })
+
+  it('bare vw size next to breakpoints keeps the breakpoints applying up', () => {
+    const img = mountImage({ src: '/image.png', width: 300, height: 400, sizes: '100vw sm:50vw md:400px' })
+    const { sizes, widths } = getSizesAndWidths(img)
+
+    expect(sizes).toMatchInlineSnapshot(`"(max-width: 639px) 100vw, (max-width: 767px) 50vw, 400px"`)
+    expect(widths).toMatchInlineSnapshot(`"320w 400w 639w 640w 800w 1278w"`)
+  })
+
+  it('bare vw size before a larger breakpoint', () => {
+    const img = mountImage({ src: '/image.png', width: 300, height: 400, sizes: '100vw lg:480px' })
+    const { sizes, widths } = getSizesAndWidths(img)
+
+    expect(sizes).toMatchInlineSnapshot(`"(max-width: 1023px) 100vw, 480px"`)
+    expect(widths).toMatchInlineSnapshot(`"480w 960w 1023w 2046w"`)
+  })
 })
+
+function getSizesAndWidths(wrapper: VueWrapper<any>) {
+  const img = wrapper.find('img').element
+  const widths = img.getAttribute('srcset')!.split(', ').map(entry => entry.split(' ')[1]).join(' ')
+  return { sizes: img.getAttribute('sizes'), widths }
+}
 
 describe('Preset sizes and densities inheritance', () => {
   const src = '/image.png'
