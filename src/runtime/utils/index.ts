@@ -86,6 +86,12 @@ export function parseSize(input: string | number | undefined = '') {
   }
 }
 
+/**
+ * Key for a size given without a breakpoint prefix, e.g. `100vw` in
+ * `sizes="100vw sm:50vw"`. `getSizes` resolves it to real screen widths.
+ */
+export const SIZES_DEFAULT_KEY = 'default'
+
 export function parseSizes(input: Record<string, string | number> | string): Record<string, string> {
   const sizes: Record<string, string> = {}
   // string => object
@@ -93,7 +99,7 @@ export function parseSizes(input: Record<string, string | number> | string): Rec
     for (const entry of input.split(/[\s,]+/).filter(e => e)) {
       const s = entry.split(':')
       if (s.length !== 2) {
-        sizes['1px'] = s[0]!.trim()
+        sizes[SIZES_DEFAULT_KEY] = s[0]!.trim()
       }
       else {
         sizes[s[0]!.trim()] = s[1]!.trim()
