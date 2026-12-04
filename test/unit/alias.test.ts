@@ -28,8 +28,23 @@ describe('shortenWithAlias', () => {
     expect(shortenWithAlias(url, aliases)).toBe(url)
   })
 
+  it('does not shorten when ipx would resolve the alias to a different URL', () => {
+    const overlapping = {
+      '/img/icons': 'https://icons.example.com',
+      '/img': 'https://images.example.com',
+    }
+    // `/img/icons/a.png` would be resolved by ipx with `/img/icons` first
+    expect(shortenWithAlias('https://images.example.com/icons/a.png', overlapping)).toBe('https://images.example.com/icons/a.png')
+    expect(shortenWithAlias('https://images.example.com/photo.png', overlapping)).toBe('/img/photo.png')
+  })
+
+  it('does not change local paths', () => {
+    expect(shortenWithAlias('/unsplash/photo-123', aliases)).toBe('/unsplash/photo-123')
+  })
+
   it('returns the input unchanged when no alias matches', () => {
     expect(shortenWithAlias('https://example.com/photo-123', aliases)).toBe('https://example.com/photo-123')
     expect(shortenWithAlias('https://example.com/photo-123', {})).toBe('https://example.com/photo-123')
+    expect(shortenWithAlias('https://example.com/photo-123', undefined)).toBe('https://example.com/photo-123')
   })
 })

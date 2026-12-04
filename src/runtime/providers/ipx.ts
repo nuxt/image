@@ -1,5 +1,5 @@
-import { joinURL, encodePath, encodeParam } from 'ufo'
-import { createOperationsGenerator } from '../utils/index'
+import { joinURL, encodePath, encodeParam, hasProtocol } from 'ufo'
+import { createOperationsGenerator, shortenWithAlias } from '../utils/index'
 import { defineProvider } from '../utils/provider'
 
 import type { HTTPStorageOptions, NodeFSSOptions, IPXOptions as CoreIPXOptions, IPXModifiers } from 'ipx'
@@ -37,6 +37,11 @@ export default defineProvider<Partial<IPXOptions>>({
       modifiers.resize = `${modifiers.width}x${modifiers.height}`
       delete modifiers.width
       delete modifiers.height
+    }
+
+    // Shorten full URLs to their alias, unless images are served by an external ipx server
+    if (!baseURL || !hasProtocol(baseURL, { acceptRelative: true })) {
+      src = shortenWithAlias(src, ctx.options.alias)
     }
 
     const params = operationsGenerator(modifiers) || '_'
