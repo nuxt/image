@@ -1,7 +1,7 @@
 import { defu } from 'defu'
 import { hasProtocol, parseURL, joinURL, withLeadingSlash } from 'ufo'
 import { imageMeta } from './utils/meta'
-import { checkDensities, parseDensities, parseSize, parseSizes } from './utils'
+import { checkDensities, parseDensities, parseSize, parseSizes, shortenWithAlias } from './utils'
 import { prerenderStaticImages } from './utils/prerender'
 import type { ImageOptions, ImageSizesOptions, CreateImageOptions, ResolvedImage, ImageCTX, $Img, ImageSizes, ImageSizesVariant, ConfiguredImageProviders } from '@nuxt/image'
 
@@ -88,6 +88,11 @@ function resolveImage(ctx: ImageCTX, input: string, options: ImageOptions): Reso
         url: input,
       }
     }
+  }
+
+  // Shorten full URLs to their alias if provider resolves aliases itself (like ipx)
+  if (provider.supportsAlias && hasProtocol(input)) {
+    input = shortenWithAlias(input, ctx.options.alias)
   }
 
   const _options = defu(options, preset, defaults as Partial<ImageOptions>)

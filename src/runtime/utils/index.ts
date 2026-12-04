@@ -1,4 +1,5 @@
 import type { OperationGeneratorConfig } from '@nuxt/image'
+import { joinURL, withoutTrailingSlash } from 'ufo'
 
 export interface Mapper<Key, Value> {
   (key: Key): Value | Key
@@ -104,4 +105,19 @@ export function parseSizes(input: Record<string, string | number> | string): Rec
     Object.assign(sizes, input)
   }
   return sizes
+}
+
+/**
+ * Replace the start of a full URL with its alias, for providers that resolve aliases themselves (like ipx).
+ * For example, with `{ '/unsplash': 'https://images.unsplash.com' }`,
+ * `https://images.unsplash.com/photo.jpg` becomes `/unsplash/photo.jpg`.
+ */
+export function shortenWithAlias(input: string, aliases: Record<string, string>): string {
+  for (const [alias, target] of Object.entries(aliases)) {
+    const base = withoutTrailingSlash(target)
+    if (input.startsWith(base + '/')) {
+      return joinURL(alias, input.slice(base.length))
+    }
+  }
+  return input
 }
