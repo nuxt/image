@@ -47,20 +47,22 @@ For sources that are not fully trusted, `restrictDecoders` additionally blocks t
 
 ## Runtime Configuration
 
-You can update the options for `ipx` at runtime by passing the appropriate environment variable. For example:
+The `runtimeConfig.ipx` options configure the server-side IPX handler. You can override them when the server starts with Nuxt runtime environment variables. For example, use `NUXT_IPX_HTTP_DOMAINS` to override `http.domains`.
 
 ```ts [nuxt.config.ts]
 export default defineNuxtConfig({
   runtimeConfig: {
     ipx: {
-      baseURL: process.env.NUXT_IPX_BASE_URL || '/_ipx',
+      baseURL: '/_ipx',
       alias: {
-        someAlias: process.env.NUXT_IPX_ALIAS_SOME_ALIAS || ''
+        someAlias: '',
       },
       http: {
-        domains: process.env.NUXT_IPX_HTTP_DOMAINS,
+        domains: [],
       },
     },
   },
 })
 ```
+
+The separate top-level `image.domains` option controls which remote inputs the image URL resolver passes to IPX. It is included in the generated image options at build time, so changing `runtimeConfig.ipx.http.domains` does not add a host to this allowlist. To change the resolver's domains while the application is running, update `useImage().options.domains` from a Nuxt plugin.
