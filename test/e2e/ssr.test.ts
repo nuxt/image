@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url'
 
 import { describe, it, expect } from 'vitest'
+import { imageMeta } from 'image-meta'
 import { $fetch, setup, createPage, url, fetch } from '@nuxt/test-utils'
+import type { Response } from 'playwright-core'
 
 import { providers } from '../../playground/app/providers'
 
@@ -54,6 +56,43 @@ describe('browser (ssr: true)', () => {
       await page.close()
     })
   }
+
+  it.each([
+    { width: 375, dpr: 1, file: 'everest.jpg', pixels: 375 },
+    { width: 375, dpr: 2, file: 'everest.jpg', pixels: 750 },
+    { width: 1000, dpr: 1, file: 'damavand.jpg', pixels: 800 },
+  ])('selects $file at $width CSS pixels and DPR $dpr', async ({ width, dpr, file, pixels }) => {
+    const page = await createPage(undefined, { viewport: { width, height: 800 }, deviceScaleFactor: dpr })
+    try {
+      const requests: string[] = []
+      const responses = new Map<string, Response>()
+      page.on('request', (req) => {
+        if (/\/images\/(?:everest|damavand)\.jpg$/.test(req.url())) {
+          requests.push(req.url())
+        }
+      })
+      page.on('response', res => responses.set(res.url(), res))
+      await page.goto(url('/picture'), { waitUntil: 'networkidle' })
+      const selected = await page.getByAltText('Mountain landscape').evaluate(async (el) => {
+        const img = el as HTMLImageElement
+        await img.decode()
+        return img.currentSrc
+      })
+      expect(selected.endsWith(`/images/${file}`)).toBe(true)
+      expect(requests).toEqual([selected])
+      const response = responses.get(selected)!
+      expect(response.ok()).toBe(true)
+      const metadata = imageMeta(await response.body())
+      expect(metadata.width).toBe(pixels)
+      if (file === 'everest.jpg') {
+        expect(response.headers()['content-type']).toBe('image/webp')
+        expect(metadata.type).toBe('webp')
+      }
+    }
+    finally {
+      await page.close()
+    }
+  })
 
   it('preloads image with correct attributes', async () => {
     const page = await createPage()
