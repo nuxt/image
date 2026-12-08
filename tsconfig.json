@@ -1,9 +1,15 @@
 {
-  "extends": "./.nuxt/tsconfig.json",
+  "references": [
+    { "path": "./.nuxt/tsconfig.node.json" },
+    { "path": "./.nuxt/tsconfig.app.json" },
+    { "path": "./.nuxt/tsconfig.server.json" },
+    { "path": "./.nuxt/tsconfig.shared.json" },
+    { "path": "./tsconfig.test.json" }
+  ],
+  "files": [],
   "exclude": [
     "dist",
     "playground",
-    "playground-v5",
-    "test/fixtures"
+    "playground-v5"
   ]
 }
