@@ -162,6 +162,11 @@ ${BuiltInProviders.map(p => `            ${JSON.stringify(p)}: ReturnType<typeof
       filePath: resolver.resolve('./runtime/components/NuxtPicture.vue'),
     })
 
+    addComponent({
+      name: 'NuxtSource',
+      filePath: resolver.resolve('./runtime/components/NuxtSource.vue'),
+    })
+
     // Add runtime options
     addTemplate({
       filename: 'image-options.mjs',
