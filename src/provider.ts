@@ -126,6 +126,12 @@ const providerSetup: Partial<Record<ImageProviderName, ProviderSetup>> = {
   netlify: netlifySetup,
   netlifyImageCdn: netlifySetup,
   netlifyLargeMedia: netlifySetup,
+
+  twicpics(_providerOptions, _moduleOptions, nuxt: Nuxt) {
+    nuxt.options.runtimeConfig.public.image = defu(nuxt.options.runtimeConfig.public.image as Record<string, unknown> | undefined, {
+      twicpics: { baseURL: '' },
+    })
+  },
 }
 
 export async function resolveProviders(nuxt: any, options: ModuleOptions): Promise<ImageModuleProvider[]> {

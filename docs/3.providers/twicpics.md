@@ -42,6 +42,16 @@ export default defineNuxtConfig({
 })
 ```
 
+### Runtime configuration
+
+The `baseURL` can also be set at runtime, without rebuilding your application, using the `NUXT_PUBLIC_IMAGE_TWICPICS_BASE_URL` environment variable:
+
+```bash
+NUXT_PUBLIC_IMAGE_TWICPICS_BASE_URL=https://<your-twicpics-domain> node .output/server/index.mjs
+```
+
+This maps to `runtimeConfig.public.image.twicpics.baseURL`, which the module registers for you. When set, it takes precedence over the `baseURL` defined in `nuxt.config.ts`.
+
 ## Standard properties
 
 TwicPics Provider complies with the documentation of [nuxt-img](/modules/image/usage/nuxt-img) and [nuxt-picture](/modules/image/usage/nuxt-picture).
