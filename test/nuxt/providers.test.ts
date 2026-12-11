@@ -245,6 +245,20 @@ describe('Providers', () => {
     }
   })
 
+  it('twicpics prefers baseURL from runtime config', () => {
+    const ctx = getEmptyContext()
+    ctx.options.runtimeConfig = { public: { image: { twicpics: { baseURL: 'https://runtime.twic.pics' } } } }
+    expect(twicpics().getImage('/test.png', { modifiers: {}, baseURL: 'https://build.twic.pics' }, ctx)).toMatchObject({ url: 'https://runtime.twic.pics/test.png' })
+
+    ctx.options.runtimeConfig = { public: { image: { twicpics: { baseURL: '' } } } }
+    expect(twicpics().getImage('/test.png', { modifiers: {}, baseURL: 'https://build.twic.pics' }, ctx)).toMatchObject({ url: 'https://build.twic.pics/test.png' })
+  })
+
+  it('twicpics preserves an empty baseURL', () => {
+    const src = 'https://demo.twic.pics/test.png'
+    expect(twicpics().getImage(src, { modifiers: {}, baseURL: '' }, getEmptyContext())).toMatchObject({ url: src })
+  })
+
   it('glide', () => {
     const providerOptions = {
       baseURL: '',

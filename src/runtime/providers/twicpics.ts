@@ -60,7 +60,10 @@ interface TwicpicsOptions {
 }
 
 export default defineProvider<TwicpicsOptions>({
-  getImage: (src, { modifiers, baseURL = '/' }) => {
+  getImage: (src, { modifiers, baseURL }, ctx) => {
+    const runtimeConfig = ctx.options.runtimeConfig?.public?.image as { twicpics?: { baseURL?: string } } | undefined
+    baseURL = runtimeConfig?.twicpics?.baseURL || (baseURL ?? '/')
+
     const { width, height, fit, ...providerModifiers } = modifiers
 
     let w = width
