@@ -190,9 +190,10 @@ ${BuiltInProviders.map(p => `            ${JSON.stringify(p)}: ReturnType<typeof
     async function setupIPXProvider(server: { static?: boolean, node?: boolean, prerender: boolean }) {
       if (!options.provider || options.provider === 'ipx' || options.provider === 'ipxStatic' || options.ipx) {
         const hasExternalIPX = (options.ipx?.baseURL && hasProtocol(options.ipx.baseURL, { acceptRelative: true }))
+        const hasExternalIPXStatic = options.ipxStatic?.baseURL && hasProtocol(options.ipxStatic.baseURL, { acceptRelative: true })
         const resolvedProvider = hasExternalIPX
           ? 'ipx'
-          : server.static || (server.prerender && options.provider === 'ipxStatic')
+          : server.static || (options.provider === 'ipxStatic' && (server.prerender || hasExternalIPXStatic))
             ? 'ipxStatic'
             : server.node ? 'ipx' : 'none'
 
