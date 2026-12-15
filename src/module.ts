@@ -1,7 +1,7 @@
 import process from 'node:process'
 
 import { hasProtocol, parseURL, withLeadingSlash } from 'ufo'
-import { defineNuxtModule, addTemplate, addImports, addServerImports, createResolver, addComponent, addPlugin, addServerTemplate, addTypeTemplate, useLogger, resolveServerVariant } from '@nuxt/kit'
+import { defineNuxtModule, addTemplate, addImports, addServerImports, createResolver, addComponent, addPlugin, addServerTemplate, addTypeTemplate, useLogger, resolveServerVariant, getNuxtVersion } from '@nuxt/kit'
 import type { NuxtModule } from '@nuxt/schema'
 import { join, relative, resolve } from 'pathe'
 import { resolveProviders, detectProvider, resolveProvider, BuiltInProviders, isBuiltInProvider } from './provider.ts'
@@ -235,7 +235,8 @@ ${BuiltInProviders.map(p => `            ${JSON.stringify(p)}: ReturnType<typeof
       }
 
       const configuredProvider = options.provider
-      const servesIPX = nuxt.options.ssr !== false && !!resolveServerVariant({ nuxt: true })
+      // `@nuxt/vite-server` on Nuxt 4 ignores server handlers
+      const servesIPX = Number.parseInt(getNuxtVersion(nuxt)) >= 5 && nuxt.options.ssr !== false && !!resolveServerVariant({ nuxt: true })
       const prerender = servesIPX && !!nuxt.options.nitro.static
       await setupIPXProvider({ static: prerender, node: servesIPX && nuxt.options.dev, prerender })
 
