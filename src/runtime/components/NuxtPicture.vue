@@ -95,7 +95,8 @@ type Source = { src?: string, srcset?: string, type?: string, sizes?: string }
 const sources = computed<Source[]>(() => {
   const formats = props.format?.split(',') || (originalFormat.value === 'svg' ? ['svg'] : ($img.options.format?.length ? [...$img.options.format] : ['webp']))
 
-  if (formats[0] === 'svg') {
+  // `format="original"` keeps the image in its original format
+  if (formats[0] === 'svg' || formats[0] === 'original') {
     return [{ src: props.src! }]
   }
 

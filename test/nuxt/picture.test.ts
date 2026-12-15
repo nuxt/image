@@ -57,6 +57,20 @@ describe('Renders simple image', () => {
 
   it.todo('alt attribute is generated')
 
+  it('props.format="original" keeps the original image', () => {
+    const picture = mount(NuxtPicture, {
+      propsData: {
+        width: 200,
+        height: 200,
+        src,
+        format: 'original',
+      },
+    })
+
+    expect(picture.find('source').exists()).toBe(false)
+    expect(picture.find('img').attributes('src')).toBe('/image.png')
+  })
+
   it('renders screens as sizes', () => {
     const img = mount(NuxtPicture, {
       propsData: {
