@@ -68,7 +68,19 @@ describe('Renders simple image', () => {
     })
 
     expect(picture.find('source').exists()).toBe(false)
-    expect(picture.find('img').attributes('src')).toBe('/image.png')
+    expect(picture.find('img').attributes('src')).toBe('/_ipx/s_200x200/image.png')
+  })
+
+  it('props.format="original" resolves the source through the configured provider', () => {
+    const picture = mount(NuxtPicture, {
+      propsData: {
+        src: '/commons/image.png',
+        format: 'original',
+      },
+    })
+
+    expect(picture.find('img').attributes('src')).toBe('/_ipx/_/commons/image.png')
+    expect(picture.find('source').exists()).toBe(false)
   })
 
   it('renders screens as sizes', () => {
