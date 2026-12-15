@@ -12,7 +12,7 @@ interface WagtailOptions {
 }
 
 export default defineProvider<WagtailOptions>({
-  getImage: (src, { modifiers, baseURL }) => {
+  getImage: (src, { modifiers, baseURL, originalFormat }) => {
     const { width = '0', height = '0', focusZoom = '0', format = 'webp', quality = '70' } = modifiers
 
     const doFill = width !== '0' && height !== '0'
@@ -20,7 +20,7 @@ export default defineProvider<WagtailOptions>({
     const doHeight = width === '0' && height !== '0'
     const doOriginal = width === '0' && height === '0'
 
-    const formatting = `|format-${format}|${format}quality-${quality}`
+    const formatting = originalFormat ? '' : `|format-${format}|${format}quality-${quality}`
     const options = joinURL(
       doFill ? `fill-${width}x${height}-c${focusZoom}${formatting}` : '',
       doWidth ? `width-${width}${formatting}` : '',

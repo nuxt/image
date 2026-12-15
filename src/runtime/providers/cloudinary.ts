@@ -115,8 +115,8 @@ const defaultModifiers = {
 const REMOTE_MAPPING_RE = /\/image\/upload\/(.*)$/
 
 export default defineProvider<CloudinaryOptions>({
-  getImage: (src, { modifiers, baseURL = '/' }) => {
-    const mergeModifiers = defu(modifiers, defaultModifiers)
+  getImage: (src, { modifiers, baseURL = '/', originalFormat }) => {
+    const mergeModifiers = defu(modifiers, originalFormat ? { quality: 'auto' } : defaultModifiers)
     const operations = operationsGenerator(mergeModifiers as any)
 
     // Check if the src is a Cloudinary URL

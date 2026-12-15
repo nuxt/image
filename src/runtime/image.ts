@@ -97,6 +97,7 @@ function resolveImage(ctx: ImageCTX, input: string, options: ImageOptions): Reso
     width: modifiers.width ? parseSize(modifiers.width) : undefined,
     height: modifiers.height ? parseSize(modifiers.height) : undefined,
   }
+  const originalFormat = resolvedModifiers.format === 'original'
   // `format: 'original'` opts out of a format set by the module config or a preset
   if (resolvedModifiers.format === 'original') {
     delete resolvedModifiers.format
@@ -104,6 +105,7 @@ function resolveImage(ctx: ImageCTX, input: string, options: ImageOptions): Reso
   const resolvedOptions = {
     ..._options,
     modifiers: resolvedModifiers,
+    ...originalFormat ? { originalFormat: true } : {},
   }
 
   const image = provider.getImage(input, resolvedOptions, ctx)

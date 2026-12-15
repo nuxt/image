@@ -77,7 +77,7 @@ interface SanityOptions {
 }
 
 export default defineProvider<SanityOptions>({
-  getImage: (src, { modifiers, projectId, dataset, baseURL = sanityCDN }) => {
+  getImage: (src, { modifiers, projectId, dataset, baseURL = sanityCDN, originalFormat }) => {
     const isAbsolute = hasProtocol(src)
     const [_projectId, _dataset, _segment] = isAbsolute ? src.split('/').slice(-3) : [projectId, dataset, src]
     const _id = (isAbsolute ? _segment?.split('?')[0] : src) ?? ''
@@ -96,7 +96,7 @@ export default defineProvider<SanityOptions>({
       modifiers['fp-y'] = modifiers.hotspot.y
       delete modifiers.hotspot
     }
-    if (!modifiers.format || modifiers.format === 'auto') {
+    if (!originalFormat && (!modifiers.format || modifiers.format === 'auto')) {
       if (modifiers.format === 'auto') {
         delete modifiers.format
       }
