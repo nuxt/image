@@ -1,4 +1,5 @@
 import type { OperationGeneratorConfig } from '@nuxt/image'
+import { hasProtocol, joinURL, withoutTrailingSlash } from 'ufo'
 
 export interface Mapper<Key, Value> {
   (key: Key): Value | Key
@@ -104,4 +105,36 @@ export function parseSizes(input: Record<string, string | number> | string): Rec
     Object.assign(sizes, input)
   }
   return sizes
+}
+
+/**
+ * Replace the start of a full URL with its alias, for providers that resolve aliases themselves (like ipx).
+ * For example, with `{ '/unsplash': 'https://images.unsplash.com' }`,
+ * `https://images.unsplash.com/photo.jpg` becomes `/unsplash/photo.jpg`.
+ */
+export function shortenWithAlias(input: string, aliases: Record<string, string> = {}): string {
+  if (!hasProtocol(input)) {
+    return input
+  }
+  for (const [alias, target] of Object.entries(aliases)) {
+    const base = withoutTrailingSlash(target)
+    if (input.startsWith(base + '/')) {
+      const shortened = joinURL(alias, input.slice(base.length))
+      // Aliases can overlap, so only use the alias if ipx resolves it back to the same URL
+      return expandAlias(shortened, aliases) === input ? shortened : input
+    }
+  }
+  return input
+}
+
+/**
+ * Turn an alias back into a full URL, the same way ipx does on the server.
+ */
+function expandAlias(input: string, aliases: Record<string, string>): string {
+  for (const base in aliases) {
+    if (input.startsWith(base)) {
+      input = joinURL(aliases[base]!, input.slice(base.length))
+    }
+  }
+  return input
 }
