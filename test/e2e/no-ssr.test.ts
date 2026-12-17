@@ -5,6 +5,8 @@ import { setup, createPage, url } from '@nuxt/test-utils'
 
 import { providers } from '../../playground/app/providers'
 
+const transparentPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+
 await setup({
   rootDir: fileURLToPath(new URL('../../playground', import.meta.url)),
   browser: true,
@@ -26,7 +28,15 @@ describe('browser (ssr: false)', () => {
 
       const requests: string[] = []
       await page.route('**', (route) => {
-        requests.push(route.request().url())
+        const requestUrl = route.request().url()
+        requests.push(requestUrl)
+        if (!requestUrl.startsWith(url('/'))) {
+          return route.fulfill({
+            status: 200,
+            contentType: 'image/png',
+            body: transparentPng,
+          })
+        }
         return route.continue()
       })
 
