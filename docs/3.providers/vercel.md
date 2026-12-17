@@ -69,6 +69,22 @@ export default defineNuxtConfig({
 
 ::
 
+## Quality
+
+Images are requested at quality `75` by default, the same default Vercel uses.
+
+Set [`quality`](/modules/image/configuration#quality) globally, or with the `quality` prop on a single image, to override it. For example, to request the highest quality:
+
+```ts [nuxt.config.ts]
+export default defineNuxtConfig({
+  image: {
+    quality: 100
+  }
+})
+```
+
+If the deployment sets an explicit quality allow-list in the generated Vercel image config, include `75` in that list. Vercel rejects requests for a quality outside the list.
+
 ## Options
 
 ### `formats`

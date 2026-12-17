@@ -45,6 +45,20 @@ export default defineNuxtConfig({
 })
 ```
 
+## Quality
+
+Images are requested at quality `75` by default.
+
+Set [`quality`](/modules/image/configuration#quality) globally, or with the `quality` prop on a single image, to override it. For example, to request the highest quality:
+
+```ts [nuxt.config.ts]
+export default defineNuxtConfig({
+  image: {
+    quality: 100
+  }
+})
+```
+
 ## Modifiers
 
 All the default modifiers from [AWS's documentation](https://docs.aws.amazon.com/amplify/latest/userguide/integrate-image-optimization-framework.html#uri-request-parameters) are available.

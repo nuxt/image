@@ -113,6 +113,13 @@ describe('Providers', () => {
       expect(generated).toMatchObject(image.awsAmplify)
     }
   })
+  it('awsAmplify uses an explicit quality', () => {
+    const providerOptions = {
+      baseURL: '/',
+    }
+    const generated = awsAmplify().getImage('/test.png', { modifiers: { width: 200, quality: 90 }, ...providerOptions }, getEmptyContext())
+    expect(generated).toMatchObject({ url: '/?url=%2Ftest.png&w=640&q=90' })
+  })
   it('cloudflare', () => {
     const providerOptions = {
       baseURL: '/',
@@ -1212,6 +1219,11 @@ describe('Providers', () => {
       const generated = vercel().getImage(src, { modifiers, ...providerOptions }, getEmptyContext())
       expect(generated).toMatchObject(image.vercel)
     }
+  })
+
+  it('vercel uses an explicit quality', () => {
+    const generated = vercel().getImage('/test.png', { modifiers: { width: 200, quality: 90 } }, getEmptyContext())
+    expect(generated).toMatchObject({ url: '/_vercel/image?url=%2Ftest.png&w=640&q=90' })
   })
 
   it('wagtail', () => {
