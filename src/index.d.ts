@@ -1,4 +1,4 @@
-import type { ImageProvider } from './types'
+import type { ImageProvider } from '@nuxt/image'
 
 declare module './types' {
   interface ConfiguredImageProviders {

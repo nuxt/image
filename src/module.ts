@@ -4,7 +4,7 @@ import { hasProtocol, parseURL, withLeadingSlash } from 'ufo'
 import { defineNuxtModule, addTemplate, addImports, addServerImports, createResolver, addComponent, addPlugin, addServerTemplate, addTypeTemplate } from '@nuxt/kit'
 import type { NuxtModule } from '@nuxt/schema'
 import { join, relative, resolve } from 'pathe'
-import { resolveProviders, detectProvider, resolveProvider, BuiltInProviders, isBuiltInProvider } from './provider'
+import { resolveProviders, detectProvider, resolveProvider, BuiltInProviders, isBuiltInProvider } from './provider.ts'
 import type { ImageOptions, InputProvider, CreateImageOptions, ImageModuleProvider, ImageProviders } from './types'
 import { existsSync } from 'node:fs'
 
@@ -23,7 +23,7 @@ export interface ModuleOptions extends ImageProviders {
   quality?: CreateImageOptions['quality']
 }
 
-export * from './types'
+export * from './types/index.ts'
 
 const nuxtImage: NuxtModule<ModuleOptions, ModuleOptions, false> = defineNuxtModule<ModuleOptions>({
   defaults: nuxt => ({

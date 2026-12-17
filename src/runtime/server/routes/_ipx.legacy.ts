@@ -5,13 +5,14 @@ import type { IPXOptions } from 'ipx'
 import { lazyEventHandler, fromWebHandler } from 'h3'
 import { isAbsolute } from 'pathe'
 import { withoutBase } from 'ufo'
-import type { NitroRuntimeConfig } from 'nitropack/types'
 
 import { useRuntimeConfig } from 'nitropack/runtime'
 
+import type { IPXRuntimeConfig } from '../../providers/ipx'
+
 export default lazyEventHandler(() => {
   const config = useRuntimeConfig()
-  const opts = config.ipx as NitroRuntimeConfig['ipx'] || {} as Record<string, never>
+  const opts = config.ipx as IPXRuntimeConfig || {} as Record<string, never>
 
   // TODO: Migrate to unstorage layer
   const fsDir = opts?.fs?.dir ? (Array.isArray(opts.fs.dir) ? opts.fs.dir : [opts.fs.dir]).map(dir => isAbsolute(dir) ? dir : fileURLToPath(new URL(dir, import.meta.url))) : undefined

@@ -41,8 +41,8 @@ npx nuxt add image
 - Clone this repository
 - Install [pnpm](https://pnpm.io/installation)
 - Install dependencies using `pnpm install`
-- Run `pnpm dev:prepare` to generate type stubs.
-- Use `pnpm dev` to start [playground](./playground) in development mode.
+- Run `pnpm dev:prepare` to generate types and build the module.
+- Use `pnpm dev` to start [playground](./playground) in development mode, and run `pnpm exec tsdown --watch` next to it to rebuild the module as you change it.
 
 ## 📑 License
 
