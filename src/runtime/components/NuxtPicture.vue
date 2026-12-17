@@ -95,8 +95,17 @@ type Source = { src?: string, srcset?: string, type?: string, sizes?: string }
 const sources = computed<Source[]>(() => {
   const formats = props.format?.split(',') || (originalFormat.value === 'svg' ? ['svg'] : ($img.options.format?.length ? [...$img.options.format] : ['webp']))
 
+  // `format="original"` keeps the image in its original format
   if (formats[0] === 'svg') {
     return [{ src: props.src! }]
+  }
+
+  if (formats[0] === 'original') {
+    const { url: src } = $img.getImage(props.src!, {
+      ...providerOptions.value,
+      modifiers: { ...imageModifiers.value, format: 'original' },
+    })
+    return [{ src }]
   }
 
   if (!formats.includes(legacyFormat.value)) {
@@ -122,20 +131,23 @@ const sources = computed<Source[]>(() => {
 if (import.meta.server && props.preload) {
   useHead({ link: () => {
     const firstSource = sources.value[0]
-    if (!firstSource?.srcset) {
+    if (!firstSource?.src && !firstSource?.srcset) {
       return []
     }
 
-    const link: NonNullable<SerializableHead['link']>[number] = {
-      rel: 'preload',
-      as: 'image',
-      imagesrcset: firstSource.srcset,
+    const preloadOptions = {
+      rel: 'preload' as const,
+      as: 'image' as const,
       nonce: props.nonce,
       ...(firstSource.sizes ? { imagesizes: firstSource.sizes } : {}),
       ...(typeof props.preload !== 'boolean' && props.preload?.fetchPriority
         ? { fetchpriority: props.preload.fetchPriority }
         : {}),
     }
+
+    const link: NonNullable<SerializableHead['link']>[number] = firstSource.srcset
+      ? { ...preloadOptions, imagesrcset: firstSource.srcset }
+      : { ...preloadOptions, href: firstSource.src! }
 
     return [link]
   } })
