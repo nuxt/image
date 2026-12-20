@@ -1,7 +1,7 @@
 import { arch, platform } from 'node:os'
 import { readdir } from 'node:fs/promises'
 import { join, relative } from 'pathe'
-import { useNuxt, createResolver, useNitro, useLogger, resolveServerVariant } from '@nuxt/kit'
+import { useNuxt, createResolver, tryUseNitro, useLogger, resolveServerVariant, addServerHandler } from '@nuxt/kit'
 import type { NitroEventHandler } from 'nitropack'
 import { defu } from 'defu'
 import { hasProtocol } from 'ufo'
@@ -12,7 +12,7 @@ type IPXSetupT = (setupOptions?: { isStatic: boolean }) => ProviderSetup
 
 export const ipxSetup: IPXSetupT = setupOptions => (providerOptions, moduleOptions) => {
   const resolver = createResolver(import.meta.url)
-  const nitro = useNitro()
+  const nitro = tryUseNitro()
   const nuxt = useNuxt()
 
   const ipxBaseURL = providerOptions.options?.baseURL || '/_ipx'
@@ -27,7 +27,7 @@ export const ipxSetup: IPXSetupT = setupOptions => (providerOptions, moduleOptio
   }
 
   // Options
-  const relativeDir = relative(nitro.options.output.serverDir, nitro.options.output.publicDir)
+  const relativeDir = nitro && relative(nitro.options.output.serverDir, nitro.options.output.publicDir)
   const ipxOptions: IPXRuntimeConfig = {
     ...providerOptions.options,
     baseURL: ipxBaseURL,
@@ -36,13 +36,26 @@ export const ipxSetup: IPXSetupT = setupOptions => (providerOptions, moduleOptio
       ...providerOptions.options?.alias,
     },
     fs: (providerOptions.options?.fs !== false) && {
-      dir: nuxt.options.dev ? moduleOptions.dirs : relativeDir,
+      dir: relativeDir && !nuxt.options.dev ? relativeDir : moduleOptions.dirs,
       ...providerOptions.options?.fs,
     },
     http: (providerOptions.options?.http !== false) && {
       domains: moduleOptions.domains,
       ...providerOptions.options?.http,
     },
+  }
+
+  if (!nitro) {
+    const runtimeConfig = nuxt.options.runtimeConfig as { ipx?: IPXRuntimeConfig }
+    runtimeConfig.ipx = defu(runtimeConfig.ipx, ipxOptions)
+    addServerHandler({
+      route: `${ipxBaseURL}/**`,
+      handler: {
+        nuxt: resolver.resolve('./runtime/server/routes/_ipx'),
+        nitro2: resolver.resolve('./runtime/server/routes/_ipx.legacy'),
+      },
+    })
+    return
   }
 
   nitro.options._config.runtimeConfig = nitro.options._config.runtimeConfig || {}

@@ -1,7 +1,7 @@
 import process from 'node:process'
 
 import { hasProtocol, parseURL, withLeadingSlash } from 'ufo'
-import { defineNuxtModule, addTemplate, addImports, addServerImports, createResolver, addComponent, addPlugin, addServerTemplate, addTypeTemplate } from '@nuxt/kit'
+import { defineNuxtModule, addTemplate, addImports, addServerImports, createResolver, addComponent, addPlugin, addServerTemplate, addTypeTemplate, useLogger, resolveServerVariant, getNuxtVersion } from '@nuxt/kit'
 import type { NuxtModule } from '@nuxt/schema'
 import { join, relative, resolve } from 'pathe'
 import { resolveProviders, detectProvider, resolveProvider, BuiltInProviders, isBuiltInProvider } from './provider.ts'
@@ -187,14 +187,15 @@ ${BuiltInProviders.map(p => `            ${JSON.stringify(p)}: ReturnType<typeof
       },
     })
 
-    nuxt.hook('nitro:init', async (nitro) => {
+    async function setupIPXProvider(server: { static?: boolean, node?: boolean, prerender: boolean }) {
       if (!options.provider || options.provider === 'ipx' || options.provider === 'ipxStatic' || options.ipx) {
         const hasExternalIPX = (options.ipx?.baseURL && hasProtocol(options.ipx.baseURL, { acceptRelative: true }))
+        const hasExternalIPXStatic = options.ipxStatic?.baseURL && hasProtocol(options.ipxStatic.baseURL, { acceptRelative: true })
         const resolvedProvider = hasExternalIPX
           ? 'ipx'
-          : nitro.options.static || options.provider === 'ipxStatic'
+          : server.static || (options.provider === 'ipxStatic' && (server.prerender || hasExternalIPXStatic))
             ? 'ipxStatic'
-            : nitro.options.node ? 'ipx' : 'none'
+            : server.node ? 'ipx' : 'none'
 
         if (!options.provider || options.provider === 'ipx' || options.provider === 'ipxStatic') {
           imageOptions.provider = options.provider = resolvedProvider
@@ -218,6 +219,29 @@ ${BuiltInProviders.map(p => `            ${JSON.stringify(p)}: ReturnType<typeof
         if (typeof p.setup === 'function') {
           await p.setup(p, options, nuxt)
         }
+      }
+    }
+
+    let hasNitro = false
+    nuxt.hook('nitro:init', async (nitro) => {
+      hasNitro = true
+      await setupIPXProvider({ static: nitro.options.static, node: nitro.options.node, prerender: true })
+    })
+
+    // `nitro:init` runs before `ready`, unless the server builder has no Nitro runtime
+    nuxt.hook('ready', async () => {
+      if (hasNitro) {
+        return
+      }
+
+      const configuredProvider = options.provider
+      // `@nuxt/vite-server` on Nuxt 4 ignores server handlers
+      const servesIPX = Number.parseInt(getNuxtVersion(nuxt)) >= 5 && nuxt.options.ssr !== false && !!resolveServerVariant({ nuxt: true })
+      const prerender = servesIPX && !!nuxt.options.nitro.static
+      await setupIPXProvider({ static: prerender, node: servesIPX && nuxt.options.dev, prerender })
+
+      if (options.provider === 'none' && configuredProvider !== 'none' && !nuxt.options._prepare) {
+        useLogger('@nuxt/image').warn(`IPX needs a Nitro server, which the configured server builder does not provide for this build. Falling back to the \`none\` provider, which serves images unoptimised. ${servesIPX ? 'Prerender with `nuxt generate`, set' : 'Set'} an external \`ipx.baseURL\` or configure a CDN provider to optimise images.`)
       }
     })
 
