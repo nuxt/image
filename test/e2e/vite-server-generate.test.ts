@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 
 import { describe, it, expect } from 'vitest'
 import { setup, useTestContext } from '@nuxt/test-utils'
+import { getNuxtVersion } from '@nuxt/kit'
 import { resolve } from 'pathe'
 import { glob } from 'tinyglobby'
 
@@ -23,9 +24,17 @@ describe('server builder without nitro (prerendered)', () => {
     const outputDir = resolve(ctx.nuxt!.options.nitro.output?.dir || '', 'public')
 
     const html = await readFile(resolve(outputDir, 'index.html'), 'utf-8')
+    const files = await glob('_ipx/**/*', { cwd: outputDir })
+
+    if (Number.parseInt(getNuxtVersion(ctx.nuxt!)) < 5) {
+      expect(html).toContain('src="/images/nuxt.png"')
+      expect(html).not.toContain('/_ipx/')
+      expect(files).toEqual([])
+      return
+    }
+
     expect(html).toContain('src="/_ipx/s_300x300/images/nuxt.png"')
 
-    const files = await glob('_ipx/**/*', { cwd: outputDir })
     expect(files.sort()).toMatchInlineSnapshot(`
       [
         "_ipx/f_png&s_1024x1024/images/nuxt.png",
