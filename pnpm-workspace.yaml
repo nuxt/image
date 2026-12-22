@@ -11,16 +11,15 @@ minimumReleaseAgeExclude:
   - '@nuxt/*'
   - vue
   - '@vue/*'
+  - env-runner@0.3.13
+  - nitro@3.0.261221-rc
 
 overrides:
   "@nuxt/image": "workspace:*"
 
 allowBuilds:
-  "@parcel/watcher": false
-  better-sqlite3: true
   esbuild: false
   sharp: true
   unrs-resolver: false
-  vue-demi: false
 
 minimumReleaseAgeExcludePrune: true
