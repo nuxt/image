@@ -86,7 +86,7 @@ export default defineProvider<AmplifyOptions>({
     const operations = operationsGenerator({
       ...modifiers,
       width: String(width),
-      quality: String(modifiers?.quality || '100'),
+      quality: String(modifiers?.quality || '75'),
     } as any)
 
     return {

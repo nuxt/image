@@ -41,7 +41,7 @@ export default defineProvider<VercelOptions>({
       url: baseURL + '?' + stringifyQuery({
         url: src,
         w: String(width),
-        q: String(modifiers?.quality || '100'),
+        q: String(modifiers?.quality || '75'),
       }),
     }
   },
