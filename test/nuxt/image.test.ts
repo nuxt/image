@@ -1,4 +1,4 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import type { ComponentMountingOptions, VueWrapper } from '@vue/test-utils'
 import { imageOptions } from '#build/image-options.mjs'
@@ -515,6 +515,12 @@ describe('Renders image, applies module config', () => {
     delete nuxtApp._img
   })
 
+  afterEach(() => {
+    const nuxtApp = useNuxtApp()
+    delete nuxtApp.$img
+    delete nuxtApp._img
+  })
+
   it('Module config .quality applies', () => {
     setImageContext({ quality: 75 })
     const img = mount(NuxtImg, {
@@ -554,6 +560,28 @@ describe('Renders image, applies module config', () => {
       },
     })
     expect(img.html()).toMatchInlineSnapshot(`"<img width="200" height="200" data-nuxt-img="" sizes="(max-width: 499px) 200px, (max-width: 899px) 500px, 900px" srcset="/_ipx/s_200x200/image.png 200w, /_ipx/s_400x400/image.png 400w, /_ipx/s_500x500/image.png 500w, /_ipx/s_900x900/image.png 900w, /_ipx/s_1000x1000/image.png 1000w, /_ipx/s_1800x1800/image.png 1800w" src="/_ipx/s_1800x1800/image.png">"`)
+  })
+
+  it('props.format="original" removes the configured format', () => {
+    const providers = imageOptions.providers as CreateImageOptions['providers']
+
+    setImageContext({
+      providers: {
+        ...providers,
+        ipx: { ...providers.ipx, defaults: { modifiers: { format: 'webp' } } },
+      },
+    })
+
+    const img = mount(NuxtImg, {
+      propsData: {
+        src: '/image.svg',
+        format: 'original',
+      },
+    })
+
+    expect(img.find('img').element.getAttribute('src')).toBe('/_ipx/_/image.svg')
+    // the configured default still applies to images that do not opt out
+    expect(useImage()('/image.png')).toBe('/_ipx/f_webp/image.png')
   })
 })
 
@@ -614,5 +642,5 @@ function setImageContext(options: Partial<CreateImageOptions>) {
     runtimeConfig: {} as any,
     ...imageOptions,
     nuxt: { baseURL: config.app.baseURL, createError },
-  }))
+  }) as CreateImageOptions)
 }

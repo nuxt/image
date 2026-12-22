@@ -31,6 +31,8 @@ import picsum from '../../dist/runtime/providers/picsum'
 import prepr from '../../dist/runtime/providers/prepr'
 import prismic from '../../dist/runtime/providers/prismic'
 import sanity from '../../dist/runtime/providers/sanity'
+import sourceCloudinary from '../../src/runtime/providers/cloudinary'
+import sourceSanity from '../../src/runtime/providers/sanity'
 import shopify from '../../dist/runtime/providers/shopify'
 import sirv from '../../dist/runtime/providers/sirv'
 import storyblok from '../../dist/runtime/providers/storyblok'
@@ -43,6 +45,7 @@ import umbraco from '../../dist/runtime/providers/umbraco'
 import unsplash from '../../dist/runtime/providers/unsplash'
 import uploadcare from '../../dist/runtime/providers/uploadcare'
 import vercel from '../../dist/runtime/providers/vercel'
+import sourceWagtail from '../../src/runtime/providers/wagtail'
 import wagtail from '../../dist/runtime/providers/wagtail'
 import weserv from '../../dist/runtime/providers/weserv'
 
@@ -163,6 +166,16 @@ describe('Providers', () => {
       const generated = cloudinary().getImage(src, { modifiers, ...providerOptions }, getEmptyContext())
       expect(generated).toMatchObject(image.cloudinary)
     }
+  })
+
+  it('cloudinary preserves the source format when requested', () => {
+    const generated = sourceCloudinary().getImage('/test.png', {
+      baseURL: '/',
+      modifiers: {},
+      originalFormat: true,
+    }, getEmptyContext())
+
+    expect(generated.url).toBe('/q_auto/test')
   })
 
   it('cloudinary absolute url', () => {
@@ -718,6 +731,26 @@ describe('Providers', () => {
     // baseURL: '/api/sanity/images'
     expect(sanity().getImage('image-test-300x450-png', { baseURL: '/api/sanity/images', modifiers: {}, ...providerOptions }, getEmptyContext()))
       .toMatchObject({ url: '/api/sanity/images/projectid/production/test-300x450.png?auto=format' })
+  })
+
+  it('sanity skips automatic format negotiation when original format is requested', () => {
+    const generated = sourceSanity().getImage('image-test-300x450-png', {
+      projectId: 'projectid',
+      modifiers: {},
+      originalFormat: true,
+    }, getEmptyContext())
+
+    expect(generated.url).toBe('https://cdn.sanity.io/images/projectid/production/test-300x450.png')
+  })
+
+  it('wagtail skips format conversion when original format is requested', () => {
+    const generated = sourceWagtail().getImage('/images/329944', {
+      baseURL: '',
+      modifiers: {},
+      originalFormat: true,
+    }, getEmptyContext())
+
+    expect(generated.url).toBe('/images/329944/original')
   })
   it('sanity with absolute url and option overrides', () => {
     const originalUrl = 'https://cdn.sanity.io/images/xenf4f6n/redesign/228cc6aa1c47854699f13c35719073cfcaf7ee54-1552x982.png'
