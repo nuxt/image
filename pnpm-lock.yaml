@@ -249,6 +249,9 @@ importers:
       eslint:
         specifier: 10.16.0
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
+      h3-v2:
+        specifier: npm:h3@^2.1.2
+        version: h3@2.1.2(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.3)
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4
@@ -8772,6 +8775,14 @@ snapshots:
       srvx: 1.0.11
     optionalDependencies:
       crossws: 0.4.17(srvx@1.0.11)
+      ocache: 0.3.3
+
+  h3@2.1.2(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.3):
+    dependencies:
+      rou3: 1.0.0
+      srvx: 1.0.11
+    optionalDependencies:
+      crossws: 0.4.17(srvx@1.0.8)
       ocache: 0.3.3
 
   happy-dom@21.0.4:
