@@ -15,6 +15,12 @@ export function prerenderStaticImages(src = '', srcset = '', event?: CreateImage
     return
   }
 
+  if ('context' in event) {
+    const nuxt = (event.context.nuxt ||= {}) as { prerenderRoutes?: string[] }
+    nuxt.prerenderRoutes ||= []
+    nuxt.prerenderRoutes.push(...paths)
+  }
+
   const value = paths.map(p => encodeURIComponent(p)).join(', ')
   if ('headers' in event.res) {
     event.res.headers.append('x-nitro-prerender', value)

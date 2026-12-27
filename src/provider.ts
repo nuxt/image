@@ -9,7 +9,7 @@ import { provider } from 'std-env'
 import type { ProviderName } from 'std-env'
 import type { InputProvider, ImageModuleProvider, ProviderSetup, ConfiguredImageProviders } from './types'
 import type { ModuleOptions } from './module'
-import { ipxSetup } from './ipx'
+import { ipxSetup } from './ipx.ts'
 
 // Please add new providers alphabetically to the list below
 export const BuiltInProviders = [
@@ -167,13 +167,13 @@ export async function resolveProvider(_nuxt: any, key: string, input: InputProvi
 
   const setup = input.setup || providerSetup[input.name as ImageProviderName]
 
-  return <ImageModuleProvider> {
+  return {
     ...input,
     setup,
     runtime: normalize(input.provider!),
     importName: genSafeVariableName(`${key}Runtime$${hash(input.provider)}`),
     runtimeOptions: input.options,
-  }
+  } as ImageModuleProvider
 }
 
 const autodetectableProviders: Partial<Record<ProviderName, ImageProviderName>> = {

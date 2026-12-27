@@ -1,3 +1,6 @@
+/// <reference lib="dom" />
+// `_imageMeta` uses `Image` in the browser, and the server part also type checks this file
+
 import type { ImageInfo, ImageCTX } from '@nuxt/image'
 
 export async function imageMeta(_ctx: ImageCTX, url: string): Promise<ImageInfo> {
