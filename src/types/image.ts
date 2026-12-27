@@ -6,8 +6,8 @@ import type { ConfiguredImageProviders, ImageProviders, ProviderDefaults } from 
  * (Nitro v3) and the h3 v1 event (Nitro v2) without depending on either package.
  */
 export type ImageRequestEvent
-  = | { res: { headers: Headers } }
-    | { node: { res: { appendHeader: (name: string, value: string) => unknown } } }
+  = | { res: { headers: Headers }, context?: Record<string, any> }
+    | { node: { res: { appendHeader: (name: string, value: string) => unknown } }, context?: Record<string, any> }
 
 export interface ImageModifiers {
   width: number | string

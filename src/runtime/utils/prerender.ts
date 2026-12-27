@@ -14,7 +14,7 @@ export function prerenderStaticImages(src = '', srcset = '', event?: CreateImage
     return
   }
 
-  if ('context' in event) {
+  if (event.context) {
     const nuxt = (event.context.nuxt ||= {}) as { prerenderRoutes?: string[] }
     nuxt.prerenderRoutes ||= []
     nuxt.prerenderRoutes.push(...paths)
